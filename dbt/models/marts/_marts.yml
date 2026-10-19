@@ -1,0 +1,194 @@
+version: 2
+
+models:
+  - name: dim_account
+    columns:
+      - name: account_id
+        data_tests: [unique, not_null]
+      - name: pnl_line
+        data_tests: [not_null]
+
+  - name: dim_cost_center
+    columns:
+      - name: cost_center_id
+        data_tests: [unique, not_null]
+      - name: function_group
+        data_tests: [not_null]
+
+  - name: dim_period
+    columns:
+      - name: period
+        data_tests: [unique, not_null]
+      - name: period_seq
+        data_tests: [unique, not_null]
+
+  - name: dim_vendor
+    columns:
+      - name: vendor_id
+        data_tests: [unique, not_null]
+
+  - name: dim_customer
+    columns:
+      - name: customer_id
+        data_tests: [unique, not_null]
+
+  - name: fct_gl_monthly
+    description: Actuals by period, account and cost center in natural sign.
+    columns:
+      - name: period
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_period'), field: period}
+      - name: account_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_account'), field: account_id}
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [period, account_id, cost_center_id]
+
+  - name: fct_budget_vs_actual
+    description: Plan vs actual at period x account x cost center, with favourable flag, materiality flag and YTD.
+    columns:
+      - name: period
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_period'), field: period}
+      - name: account_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_account'), field: account_id}
+      - name: is_favorable
+        data_tests: [not_null]
+      - name: is_material
+        data_tests: [not_null]
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [period, account_id, cost_center_id]
+
+  - name: fct_pnl_monthly
+    columns:
+      - name: pnl_group
+        data_tests:
+          - accepted_values:
+              arguments: {values: [Revenue, COGS, Opex]}
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [period, pnl_line]
+
+  - name: fct_pnl_kpis
+    columns:
+      - name: period
+        data_tests: [unique, not_null]
+      - name: revenue_actual
+        data_tests: [not_null]
+      - name: gross_margin_pct_actual
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: -1, max_value: 1}
+
+  - name: fct_spend_by_cost_center
+    columns:
+      - name: cost_center_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_cost_center'), field: cost_center_id}
+      - name: total_spend
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 0}
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [period, cost_center_id]
+
+  - name: fct_variance_bridge
+    columns:
+      - name: bridge_type
+        data_tests:
+          - accepted_values:
+              arguments: {values: [payroll_headcount, product_units]}
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [bridge_type, period, cost_center_id]
+
+  - name: fct_owner_forecast_accuracy
+    columns:
+      - name: abs_pct_error
+        data_tests: [not_null]
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [origin_period, target_period, cost_center_id]
+
+  - name: fct_ap_aging
+    columns:
+      - name: invoice_id
+        data_tests: [unique, not_null]
+      - name: aging_bucket
+        data_tests:
+          - accepted_values:
+              arguments: {values: [Current, 1-30, 31-60, 61-90, 90+]}
+      - name: open_amount
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 0, inclusive: false}
+
+  - name: fct_ar_aging
+    columns:
+      - name: invoice_id
+        data_tests: [unique, not_null]
+      - name: aging_bucket
+        data_tests:
+          - accepted_values:
+              arguments: {values: [Current, 1-30, 31-60, 61-90, 90+]}
+      - name: open_amount
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 0, inclusive: false}
+
+  - name: fct_working_capital_kpis
+    columns:
+      - name: dso_days
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 0, max_value: 365}
+      - name: dpo_days
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 0, max_value: 365}
+
+  - name: fct_close_health
+    columns:
+      - name: period
+        data_tests: [unique, not_null]
+      - name: exceptions_total
+        data_tests: [not_null]
+
+  - name: fct_depreciation_schedule
+    columns:
+      - name: depreciation_amount
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 0}
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [asset_id, period]
+
+  - name: mart_sec_kpis
+    description: PUBLIC SEC annual KPIs. Margins are null where the company does not report the line.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [company, fiscal_year]

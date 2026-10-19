@@ -13,6 +13,8 @@ vars:
   # a posting is "late" if it lands after the period close date (dim_period.close_date)
   ap_gl_tolerance: 0.01          # AP invoice vs linked GL line, absolute dollars
   duplicate_window_days: 5       # same vendor + amount within this many days is a duplicate candidate
+  materiality_pct: 0.05          # a variance is material if it exceeds this share of budget ...
+  materiality_floor: 25000       # ... and at least this many dollars
 
 models:
   ledgeriq:
