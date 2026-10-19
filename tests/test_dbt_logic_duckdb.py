@@ -163,3 +163,30 @@ def test_sec_kpis(con):
     rows = dict(con.execute("select company || fiscal_year, gross_margin_pct from mart_sec_kpis").fetchall())
     assert rows["MCD2024"] is None                  # MCD does not report cost of revenue
     assert 0 < rows["ISRG2024"] < 1
+
+
+def test_commentary_packets_carry_the_evidence_but_not_the_answer(con):
+    import sys
+    sys.path.insert(0, str(ROOT / "ai"))
+    import commentary as cm
+    bva = con.execute("select * from fct_budget_vs_actual").fetchdf().astype({"actual_amount": float, "budget_amount": float, "variance_amount": float})
+    bridge = con.execute("select * from fct_variance_bridge").fetchdf()
+    ap = con.execute("""select g.period, g.account_id, g.cost_center_id, a.vendor_id, v.vendor_name, g.source_doc_id as invoice_id, g.debit as amount
+                        from stg_gl_entry g join stg_ap_invoice a on g.source_doc_id = a.invoice_id join stg_vendor v on a.vendor_id = v.vendor_id
+                        where g.source_system = 'AP_SUBLEDGER' and g.debit > 0""").fetchdf().astype({"amount": float})
+    for df, cols in ((bridge, ["actual_driver", "budget_driver", "volume_effect", "rate_effect"]),):
+        df[cols] = df[cols].astype(float)
+    periods = sorted(bva["period"].unique())[-24:]
+    units = cm.select_units(bva, periods)
+    assert units["unit_id"].is_unique and set(units["grain"]) == {"cc_account", "account"}
+    assert units.groupby(["grain", "period"]).size().max() <= max(cm.PER_PERIOD.values())
+    # a settlement-month legal unit, if selected, must show the single large invoice in its facts (evidence, not the label)
+    u = units[(units["period"] == "2025-09") & (units["account_id"] == 6400)]
+    for _, r in u.iterrows():
+        f = cm.build_packet(r, bva, bridge, ap)
+        assert "settlement" not in cm.packet_json(f).lower()
+        if r["grain"] == "cc_account" and r["cost_center_id"] == 1:
+            assert any(i["amount"] == 480000 for i in f["largest_invoices"])
+    for _, r in units.head(20).iterrows():
+        f = cm.build_packet(r, bva, bridge, ap)
+        assert f["numbers"]["variance"] == round(float(r["variance_amount"]), 2)
