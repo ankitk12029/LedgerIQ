@@ -16,6 +16,33 @@ rows:
 
 approval_limits: [5000, 10000, 25000, 50000]
 
+# FP&A layer (all SYNTHETIC). Fiscal year runs Apr-Mar and is named for the year it ends,
+# so the 36 months are FY2024, FY2025, FY2026 and the holdout is Q4 FY2026.
+fpa:
+  fiscal_year_start_month: 4
+  plan_growth_expense: 0.18     # actual run-rate growth is roughly 19-20%/yr
+  plan_growth_revenue: 0.20
+  revenue_optimism: 1.03        # revenue plans are aspirational
+  budget_noise_sigma: 0.04
+  budget_bias_by_function:      # <1 under-budgeted (will overspend), >1 padded (will underspend)
+    R&D: 0.95
+    Sales: 1.06
+    Marketing: 1.04
+  owner_forecast:               # stand-in for the human forecast ML must beat
+    budget_weight: 0.6          # rest is trailing 3-month run-rate
+    bias_mean: -0.03            # owners tend to under-forecast spend
+    bias_sd: 0.04
+    noise_sigma: 0.05
+  standard_cost_per_head: 8500  # monthly cost per head used to derive the headcount driver
+  base_unit_price: 5000
+  unit_price_growth: 0.04       # annual
+
+# Legitimate business events (ground truth for variance-commentary evaluation, not defects)
+events:
+  - {id: EVT-001, type: hiring_surge, cost_center: "R&D - NA", start: "2024-10-01", ramp_months: 4, payroll_multiplier: 1.6}
+  - {id: EVT-002, type: vendor_price_increase, vendor_category: Software, start: "2025-07-01", multiplier: 1.5}
+  - {id: EVT-003, type: legal_settlement, cost_center: "Legal - NA", account_id: 6400, date: "2025-09-15", amount: 480000}
+
 # rate and the denominator it is applied to
 defect_rates:
   duplicate_ap_invoice:  {rate: 0.005, of: ap_rows}

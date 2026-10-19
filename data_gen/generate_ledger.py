@@ -10,9 +10,11 @@ import hashlib
 import json
 from pathlib import Path
 
+import fpa_tables
 import numpy as np
 import pandas as pd
 import seed_anomalies as sa
+import seed_events as ev
 import yaml
 
 # (account_id, name, type, cost_category, mean_amount)
@@ -152,11 +154,15 @@ def main():
     ap = pd.DataFrame({"vendor_id": vend["vendor_id"].to_numpy()[vi], "invoice_date": inv_ts.dt.normalize(),
                        "amount": amount, "_account": acct_choice,
                        "_cc": rng.choice(cc_ids, n_base, p=cc_w), "_ts": inv_ts})
+    ap, ev_price = ev.apply_vendor_price_increase(ap, vend, cfg)  # before defects: duplicates copy the new price
     ap = sa.add_ap_defects(ap, cfg, ap_total, gl_total, end, rng)
+    ap, ev_settle = ev.apply_legal_settlement(ap, ccs, cfg)       # after defects: only clean, non-duplicated rows
     # duplicates reuse the source row's account/cost center; keep ts aligned with (possibly shifted) invoice_date
     ap["_ts"] = ap["invoice_date"] + (ap["_ts"] - ap["_ts"].dt.normalize())
     ap = ap.sort_values(["invoice_date", "vendor_id", "amount"], kind="stable").reset_index(drop=True)
     ap.insert(0, "invoice_id", [f"AP-{i:07d}" for i in range(1, len(ap) + 1)])
+    for rec in ev_settle:
+        rec["affected_invoice_id"] = ap.loc[ap["_event"] == rec["event_id"], "invoice_id"].iloc[0]
     terms = vend.set_index("vendor_id")["payment_terms"].str[3:].astype(int)
     ap["due_date"] = ap["invoice_date"] + pd.to_timedelta(ap["vendor_id"].map(terms).to_numpy(), unit="D")
     age = (end - ap["invoice_date"]).dt.days.to_numpy()
@@ -192,6 +198,7 @@ def main():
     order = np.argsort(je_ts.to_numpy(), kind="stable")
     je_ts, je_acct, je_amt = je_ts.iloc[order].reset_index(drop=True), je_acct[order], je_amt[order]
     je_cc = rng.choice(cc_ids, je_total, p=cc_w)
+    je_amt, ev_hire = ev.apply_hiring_surge(je_ts, je_acct, je_cc, je_amt, ccs, cfg)
 
     # ---------------- GL lines
     parts = []
@@ -222,13 +229,21 @@ def main():
     }).sort_values("in_service_date", kind="stable").reset_index(drop=True)
     fa["asset_id"] = [f"FA-{i:05d}" for i in range(1, nfa + 1)]
 
+    # ---------------- FP&A layer (calendar, hierarchies, budget, owner forecast, drivers) + event ground truth
+    jw_payroll = {a: p for a, p, _ in JE_ACCOUNTS}[6100] / sum(p for _, p, _ in JE_ACCOUNTS)
+    fpa = fpa_tables.build_fpa(cfg, gl, acct, ccs, cc_w, days, w,
+                               {"je_docs": je_total, "payroll_share": jw_payroll, "payroll_mean": ACCT_MEAN[6100]}, start, end)
+    events = pd.DataFrame(ev_hire + ev_price + ev_settle).sort_values("event_id").reset_index(drop=True)
+    for c in ("cost_center_id", "account_id"):
+        events[c] = events[c].astype("Int64")
+
     # ---------------- write
     gl_out = gl[["entry_id", "posting_ts", "period", "account_id", "cost_center_id", "debit", "credit", "source_doc_id", "source_system"]]
     ap_out = ap[["invoice_id", "vendor_id", "invoice_date", "due_date", "amount", "status", "gl_entry_id"]]
     ar_out = ar[["invoice_id", "customer_id", "invoice_date", "due_date", "amount", "paid_amount", "status"]]
     tables = {"dim_account": acct, "dim_cost_center": ccs, "dim_vendor": vend, "dim_customer": cust,
               "fct_gl_entry": gl_out, "fct_ap_invoice": ap_out, "fct_ar_invoice": ar_out,
-              "fct_fixed_asset": fa, "anomaly_labels": labels}
+              "fct_fixed_asset": fa, "anomaly_labels": labels, **fpa, "business_events": events}
     manifest = {"synthetic": True, "seed": cfg["seed"], "start_date": cfg["start_date"], "end_date": str(end.date()),
                 "row_counts": {}, "defect_counts": {}, "sha256": {}, "defect_rates_config": cfg["defect_rates"]}
     for name, df in tables.items():
