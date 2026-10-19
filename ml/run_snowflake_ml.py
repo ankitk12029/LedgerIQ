@@ -119,9 +119,7 @@ def forecast(con, reuse: bool = False) -> None:
 
 
 # ------------------------------------------------------------------ anomaly
-def anomaly(con) -> None:
-    run_sql_file(con, "04_ml_anomaly.sql")
-    cur = con.cursor()
+def train_and_detect(cur) -> None:
     cur.execute("DELETE FROM ML.ANOMALY_RESULTS")
     cur.execute("CREATE OR REPLACE SNOWFLAKE.ML.ANOMALY_DETECTION ML.LEDGER_ANOMALY(INPUT_DATA => SYSTEM$REFERENCE('VIEW', 'ML.V_ANOMALY_TRAIN'), "
                 "SERIES_COLNAME => 'ACCOUNT_ID', TIMESTAMP_COLNAME => 'TS', TARGET_COLNAME => 'DAILY_AMOUNT', LABEL_COLNAME => '')")
@@ -131,6 +129,13 @@ def anomaly(con) -> None:
     cur.execute("INSERT INTO ML.ANOMALY_RESULTS (series, ts, y, forecast, lower_bound, upper_bound, is_anomaly, percentile, distance) "
                 "SELECT TRIM(SERIES::VARCHAR, '\"'), TS, Y, FORECAST, LOWER_BOUND, UPPER_BOUND, IS_ANOMALY, PERCENTILE, DISTANCE "
                 "FROM TABLE(RESULT_SCAN(LAST_QUERY_ID()))")
+
+
+
+def anomaly(con, reuse: bool = False) -> None:
+    run_sql_file(con, "04_ml_anomaly.sql")
+    if not reuse:
+        train_and_detect(con.cursor())
 
     gl = query(con, "SELECT entry_id, posting_ts, period, account_id, cost_center_id, debit, credit, source_doc_id, source_system FROM STAGING.STG_GL_ENTRY")
     ap = query(con, "SELECT invoice_id, vendor_id FROM STAGING.STG_AP_INVOICE")
@@ -156,8 +161,9 @@ def anomaly(con) -> None:
     flagged = res[res["is_anomaly"]].assign(account_id=lambda d: d["account_id"].astype(int), doc_date=lambda d: pd.to_datetime(d["ts"]).dt.normalize())
     on_flagged_day = docs.merge(flagged[["account_id", "doc_date"]].drop_duplicates(), on=["account_id", "doc_date"])
     alerts["ts_anomaly"] = set(on_flagged_day["doc_id"])
-    combos = {"rules_combined": [m for m in alerts if m.startswith("rule_")],
-              "ml_combined": ["ts_anomaly", "iforest"], "all_combined": list(alerts)}
+    rules = [m for m in alerts if m.startswith("rule_")]
+    combos = {"rules_combined": rules, "ml_combined": ["ts_anomaly", "iforest"], "rules_plus_iforest": [*rules, "iforest"],
+              "all_combined": list(alerts)}
     metrics = ae.evaluate(docs, labels, alerts, tif.TEST_START, combos)
     day = pd.DataFrame([ae.ts_day_metrics(docs, labels, flagged, tif.TEST_START)])
     save(con, metrics, "EVAL", "ANOMALY_METRICS", "anomaly_metrics.csv")
@@ -184,7 +190,7 @@ def anomaly(con) -> None:
 def main():
     ap_ = argparse.ArgumentParser()
     ap_.add_argument("step", choices=["forecast", "anomaly", "all"])
-    ap_.add_argument("--reuse", action="store_true", help="forecast: reuse forecasts already in ML.FORECAST_BACKTEST instead of retraining")
+    ap_.add_argument("--reuse", action="store_true", help="reuse stored forecasts / anomaly detections instead of retraining the Snowflake models")
     args = ap_.parse_args()
     con = ls.connect()
     try:
@@ -192,7 +198,7 @@ def main():
         if args.step in ("forecast", "all"):
             forecast(con, args.reuse)
         if args.step in ("anomaly", "all"):
-            anomaly(con)
+            anomaly(con, args.reuse)
     finally:
         con.close()
 
