@@ -1,0 +1,36 @@
+version: 2
+
+sources:
+  - name: raw
+    description: Files exactly as loaded (all VARCHAR). SYNTHETIC ledger data plus PUBLIC SEC EDGAR data.
+    database: "{{ target.database }}"
+    schema: RAW
+    config:
+      loaded_at_field: _loaded_at
+      freshness:
+        warn_after: {count: 30, period: day}
+    tables:
+      - name: dim_account
+      - name: dim_cost_center
+      - name: dim_vendor
+      - name: dim_customer
+      - name: fct_gl_entry
+      - name: fct_ap_invoice
+      - name: fct_ar_invoice
+      - name: fct_fixed_asset
+      - name: dim_period
+      - name: dim_account_hierarchy
+      - name: dim_cost_center_hierarchy
+      - name: fct_budget
+      - name: fct_forecast_submission
+      - name: fct_driver
+      - name: sec_facts
+      - name: filing_chunks
+
+  - name: eval
+    description: Ground truth for evaluation only. No model, mart or prompt may read these tables.
+    database: "{{ target.database }}"
+    schema: EVAL
+    tables:
+      - name: anomaly_labels
+      - name: business_events
