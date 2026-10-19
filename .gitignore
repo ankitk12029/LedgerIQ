@@ -13,3 +13,4 @@ dbt/dbt_packages/
 .ruff_cache/
 dbt/.user.yml
 *.egg-info/
+eval/results/if_scores.csv
