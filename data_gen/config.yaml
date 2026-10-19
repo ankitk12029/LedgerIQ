@@ -1,0 +1,26 @@
+# All data produced from this config is SYNTHETIC.
+seed: 42
+start_date: "2023-04-01"      # 36 months -> ends 2026-03-31 (last 3 months = forecast holdout)
+months: 36
+period_close_offset_days: 5   # period closes 5 days after month end
+fixed_asset_earliest: "2019-01-01"
+
+rows:
+  ap_invoices: 40000          # includes injected duplicates
+  ar_invoices: 30000
+  je_docs: 55000              # manual journal entries, 2 lines each
+  fixed_assets: 2000
+  vendors: 400
+  customers: 600
+  cost_centers: 20
+
+approval_limits: [5000, 10000, 25000, 50000]
+
+# rate and the denominator it is applied to
+defect_rates:
+  duplicate_ap_invoice:  {rate: 0.005, of: ap_rows}
+  amount_outlier:        {rate: 0.003, of: gl_rows}
+  out_of_period_posting: {rate: 0.003, of: gl_rows}
+  ap_gl_mismatch:        {rate: 0.002, of: ap_rows}
+  missing_cost_center:   {rate: 0.005, of: gl_rows}
+  round_number_pattern:  {rate: 0.002, of: ap_rows}
