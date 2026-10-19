@@ -110,3 +110,57 @@ def test_eval_set_is_reproducible_and_answerable():
         assert ev.value_in_text(r.expected_value, text)
     sample, label = b.classification_sample(chunks)
     assert len(label) == 50 and set(label["chunk_id"]) <= set(sample["chunk_id"]) and (label["theme"] == "").all()
+
+
+# ---------------------------------------------------------------- retrieval and routing
+import retrieve  # noqa: E402
+import router  # noqa: E402
+
+
+def _chunk(cid, text, company, year):
+    return {"chunk_id": cid, "chunk_text": text, "company": company, "fiscal_year": year, "section": "Item 1A"}
+
+
+CHUNKS = [
+    _chunk("NKE-2024-1A-0000", "cybersecurity breach ransomware attack on our systems", "NKE", 2024),
+    _chunk("NKE-2025-1A-0000", "supply chain disruption suppliers factories", "NKE", 2025),
+    _chunk("ABT-2024-1A-0000", "cybersecurity incidents and data privacy rules", "ABT", 2024),
+]
+
+
+def test_bm25_ranks_and_filters():
+    idx = retrieve.BM25(CHUNKS)
+    assert idx.search("ransomware cybersecurity", 3)[0]["chunk_id"] == "NKE-2024-1A-0000"
+    assert [h["company"] for h in idx.search("cybersecurity", 5, company="ABT")] == ["ABT"]
+    assert idx.search("cybersecurity", 5, company="NKE", fiscal_year=2025) == []        # filter applied before ranking
+    assert idx.search("zzzz nothing", 5) == []
+
+
+def test_filters_are_inferred_from_the_question():
+    assert retrieve.infer_filters("What was Intuitive Surgical's revenue for fiscal year 2025?") == {"company": "ISRG", "fiscal_year": 2025}
+    assert retrieve.infer_filters("How does Abbott describe competition?") == {"company": "ABT", "fiscal_year": None}
+
+
+def _fact(metric, tag, value, accession):
+    return {"company": "NKE", "fiscal_year": 2024, "metric": metric, "tag": tag, "value": value, "accession": accession}
+
+
+FACTS_DF = pd.DataFrame([
+    _fact("revenue", "RevenueFromContractWithCustomerExcludingAssessedTax", 51_362_000_000.0, "0000320187-24-000044"),
+    _fact("liabilities", "derived:Assets-StockholdersEquity", 23_680_000_000.0, "x")])
+
+
+def test_router_answers_figures_from_facts_and_declines_when_absent():
+    r = router.try_answer(FACTS_DF, "What was Nike's total revenue for fiscal year 2024?")
+    assert r["route"] == "sql" and not r["declined"] and ev.numeric_match(r["answer"], 51_362_000_000) and r["cited_valid"] == ["FACT:NKE-2024-revenue"]
+    gone = router.try_answer(FACTS_DF, "What will Nike's revenue be in fiscal year 2030?")
+    assert gone["declined"]                                          # year not in the data: decline, never guess
+    assert router.try_answer(FACTS_DF, "What was Nike's operating income for fiscal year 2024?")["declined"]   # line not reported
+    assert router.try_answer(FACTS_DF, "How does Nike describe cybersecurity risk?") is None                  # narrative: goes to RAG
+    assert "derived from" in router.try_answer(FACTS_DF, "What were Nike's total liabilities for fiscal year 2024?")["answer"]
+
+
+def test_routed_answers_count_as_cited():
+    q = pd.Series({"type": "numeric", "expected_value": 51_362_000_000})
+    r = router.try_answer(FACTS_DF, "What was Nike's total revenue for fiscal year 2024?")
+    assert ev.grade_rag(q, r, {})["citation_ok"]

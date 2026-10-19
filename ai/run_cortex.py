@@ -1,8 +1,8 @@
 """Run Phase 6 on Snowflake.   python ai/run_cortex.py <step> [--model M] [--limit N]
 
-  setup       create AI tables and the Cortex Search service (indexing takes a few minutes)
+  setup       create AI tables and the retrieval source table (add --cortex-search on a paid account)
   classify    CLASSIFY_TEXT on the 246 sampled risk chunks, SUMMARIZE on 15 MD&A chunks; scores accuracy if you labelled 50
-  rag-eval    ask every verified question in eval/rag_questions.csv through retrieval + answer, grade, log
+  rag-eval    ask every verified question in eval/rag_questions.csv (figures routed to SEC facts, text via BM25 RAG), grade, log
   commentary  draft variance commentary for the largest material variances, run the number check, score seeded-event recall
 
 Same SNOWFLAKE_* environment variables as the other scripts. Results: eval/results/*.csv, AI.* tables, EVAL.EVAL_RUNS.
@@ -35,8 +35,10 @@ RESULTS = ROOT / "eval" / "results"
 
 def setup(con, args):
     ml.run_sql_file(con, "05_cortex_ai.sql")
-    ml.run_sql_file(con, "06_cortex_search.sql")
-    print("created AI tables and AI.FILINGS_SEARCH. Check indexing finished: SHOW CORTEX SEARCH SERVICES IN SCHEMA LEDGERIQ.AI;")
+    print("created AI tables and AI.FILING_CHUNKS_SRC (retrieval source)")
+    if args.cortex_search:                      # paid accounts only: trials block the embedding function
+        ml.run_sql_file(con, "06_cortex_search.sql")
+        print("created AI.FILINGS_SEARCH; wait for indexing, then export LIQ_RETRIEVER=cortex")
 
 
 def classify(con, args):
@@ -75,21 +77,26 @@ def rag_eval(con, args):
     qs = qs[qs["verified"].isin(["auto", "yes"])]
     if args.limit:
         qs = qs.head(args.limit)
-    rows = []
-    for q in qs.itertuples(index=False):
-        s = pd.Series(q._asdict())
-        res = rag.ask(cur, s["question"], company=s["company"], model=args.model)
-        g = eval_ai.grade_rag(s, res, res["chunk_text"])
-        rows.append({"qid": s["qid"], "type": s["type"], "question": s["question"], "answer": res["answer"], "declined": res["declined"],
-                     "cited": ",".join(res["cited_valid"]), "invalid_citation": res["has_invalid_citation"], "latency_ms": res["latency_ms"], **g})
-        print(s["qid"], "ok" if g["correct"] else "MISS", "|", res["answer"][:90].replace("\n", " "))
-    out = pd.DataFrame(rows)
-    out.to_csv(RESULTS / "rag_eval.csv", index=False)
-    summ = eval_ai.rag_summary(out)
-    summ["invalid_citation_rate"] = float(out["invalid_citation"].mean())
-    summ["median_latency_ms"] = float(out["latency_ms"].median())
-    print(json.dumps(summ, indent=2, default=float))
-    ml.log_metrics(con, str(uuid.uuid4()), {f"rag_{k}": v for k, v in summ.items() if v is not None})
+    modes = {"routed": [True], "rag_only": [False], "both": [True, False]}[args.mode]
+    for route in modes:
+        name = "routed" if route else "rag_only"
+        rows = []
+        for q in qs.itertuples(index=False):
+            s = pd.Series(q._asdict())
+            res = rag.ask(cur, s["question"], model=args.model, route=route)
+            g = eval_ai.grade_rag(s, res, res["chunk_text"])
+            rows.append({"qid": s["qid"], "type": s["type"], "route": res["route"], "question": s["question"], "answer": res["answer"],
+                         "declined": res["declined"], "cited": ",".join(res["cited_valid"]), "invalid_citation": res["has_invalid_citation"],
+                         "latency_ms": res["latency_ms"], **g})
+            print(name, s["qid"], "ok" if g["correct"] else "MISS", "|", res["answer"][:90].replace("\n", " "))
+        out = pd.DataFrame(rows)
+        out.to_csv(RESULTS / f"rag_eval_{name}.csv", index=False)
+        summ = eval_ai.rag_summary(out)
+        summ["invalid_citation_rate"] = float(out["invalid_citation"].mean())
+        summ["median_latency_ms"] = float(out["latency_ms"].median())
+        by_type = out[out["answerable"]].groupby("type")["correct"].mean().round(3).to_dict()
+        print(name, json.dumps({**summ, "accuracy_by_type": by_type}, indent=2, default=float))
+        ml.log_metrics(con, str(uuid.uuid4()), {f"rag_{name}_{k}": v for k, v in summ.items() if v is not None})
 
 
 def commentary(con, args):
@@ -145,6 +152,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("step", choices=list(STEPS))
     ap.add_argument("--model", default=cortex.DEFAULT_MODEL)
+    ap.add_argument("--cortex-search", action="store_true", help="setup: also create the Cortex Search service (not available on trials)")
+    ap.add_argument("--mode", choices=["routed", "rag_only", "both"], default="both", help="rag-eval: structured routing for figures, pure RAG, or both")
     ap.add_argument("--limit", type=int, default=0, help="only the first N questions / units (cheap trial run)")
     args = ap.parse_args()
     RESULTS.mkdir(parents=True, exist_ok=True)
