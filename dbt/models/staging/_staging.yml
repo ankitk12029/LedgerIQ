@@ -1,0 +1,270 @@
+version: 2
+
+models:
+  - name: stg_account
+    description: Chart of accounts. Staging does typing and renaming only.
+    columns:
+      - name: account_id
+        data_tests: [unique, not_null]
+      - name: account_type
+        data_tests:
+          - accepted_values:
+              arguments: {values: [asset, liability, revenue, expense]}
+
+  - name: stg_cost_center
+    columns:
+      - name: cost_center_id
+        data_tests: [unique, not_null]
+      - name: region
+        data_tests:
+          - accepted_values:
+              arguments: {values: [NA, EMEA, APAC, LATAM]}
+
+  - name: stg_vendor
+    description: Vendor master. bank_account is sensitive-looking (synthetic) and is masked in governance.
+    columns:
+      - name: vendor_id
+        data_tests: [unique, not_null]
+      - name: payment_terms
+        data_tests:
+          - accepted_values:
+              arguments: {values: [NET15, NET30, NET45, NET60]}
+
+  - name: stg_customer
+    columns:
+      - name: customer_id
+        data_tests: [unique, not_null]
+
+  - name: stg_gl_entry
+    description: One row per GL line. Debit and credit are separate columns.
+    columns:
+      - name: entry_id
+        data_tests: [unique, not_null]
+      - name: posting_ts
+        data_tests: [not_null]
+      - name: period
+        data_tests: [not_null]
+      - name: account_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('stg_account'), field: account_id}
+      - name: cost_center_id
+        description: Null on balance-sheet offset lines by design. Missing on expense lines is a seeded defect checked in intermediate.
+        data_tests:
+          - relationships:
+              arguments: {to: ref('stg_cost_center'), field: cost_center_id}
+      - name: debit
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 0}
+      - name: credit
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 0}
+      - name: source_system
+        data_tests:
+          - accepted_values:
+              arguments: {values: [AP_SUBLEDGER, AR_SUBLEDGER, MANUAL_JE]}
+
+  - name: stg_ap_invoice
+    columns:
+      - name: invoice_id
+        data_tests: [unique, not_null]
+      - name: vendor_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('stg_vendor'), field: vendor_id}
+      - name: amount
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 0, inclusive: false}
+      - name: status
+        data_tests:
+          - accepted_values:
+              arguments: {values: [paid, open]}
+      - name: gl_entry_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('stg_gl_entry'), field: entry_id}
+
+  - name: stg_ar_invoice
+    columns:
+      - name: invoice_id
+        data_tests: [unique, not_null]
+      - name: customer_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('stg_customer'), field: customer_id}
+      - name: amount
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 0, inclusive: false}
+      - name: paid_amount
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 0}
+      - name: status
+        data_tests:
+          - accepted_values:
+              arguments: {values: [paid, partial, open]}
+
+  - name: stg_fixed_asset
+    columns:
+      - name: asset_id
+        data_tests: [unique, not_null]
+      - name: useful_life_months
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 1}
+      - name: depreciation_method
+        data_tests:
+          - accepted_values:
+              arguments: {values: [straight_line, declining_balance]}
+
+  - name: stg_period
+    description: Fiscal calendar. Fiscal year runs Apr-Mar and is named for the calendar year it ends in.
+    columns:
+      - name: period
+        data_tests: [unique, not_null]
+      - name: fiscal_month
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 1, max_value: 12}
+      - name: close_date
+        data_tests: [not_null]
+
+  - name: stg_account_hierarchy
+    columns:
+      - name: account_id
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments: {to: ref('stg_account'), field: account_id}
+      - name: favorable_direction
+        data_tests:
+          - accepted_values:
+              arguments: {values: [higher, lower]}
+
+  - name: stg_cost_center_hierarchy
+    columns:
+      - name: cost_center_id
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments: {to: ref('stg_cost_center'), field: cost_center_id}
+      - name: function_group
+        data_tests:
+          - accepted_values:
+              arguments: {values: [R&D, Commercial, G&A, Operations]}
+
+  - name: stg_budget
+    description: Annual budget spread by month. Revenue rows have no cost center (company level).
+    columns:
+      - name: budget_id
+        data_tests: [unique, not_null]
+      - name: period
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('stg_period'), field: period}
+      - name: account_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('stg_account'), field: account_id}
+      - name: cost_center_id
+        data_tests:
+          - relationships:
+              arguments: {to: ref('stg_cost_center'), field: cost_center_id}
+      - name: budget_amount
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 0, inclusive: false}
+      - name: budget_version
+        data_tests:
+          - accepted_values:
+              arguments: {values: [ORIGINAL_BUDGET]}
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [period, account_id, cost_center_id, budget_version]
+
+  - name: stg_forecast_submission
+    description: Owner (human) forecasts submitted at the start of each fiscal quarter, horizons 1-3 months.
+    columns:
+      - name: cost_center_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('stg_cost_center'), field: cost_center_id}
+      - name: horizon_months
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 1, max_value: 3}
+      - name: owner_forecast
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 0, inclusive: false}
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [origin_period, target_period, cost_center_id]
+
+  - name: stg_driver
+    columns:
+      - name: period
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('stg_period'), field: period}
+      - name: driver_name
+        data_tests:
+          - accepted_values:
+              arguments: {values: [headcount, units_sold]}
+      - name: actual_value
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 0}
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [period, cost_center_id, driver_name]
+
+  - name: stg_sec_facts
+    description: PUBLIC SEC XBRL annual facts. liabilities may be derived (tag starts with derived:).
+    columns:
+      - name: company
+        data_tests:
+          - accepted_values:
+              arguments: {values: [ISRG, NKE, MCD, MDT, ABT]}
+      - name: metric
+        data_tests:
+          - accepted_values:
+              arguments: {values: [revenue, cost_of_revenue, operating_income, net_income, assets, liabilities]}
+      - name: value
+        data_tests: [not_null]
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [company, fiscal_year, metric]
+
+  - name: stg_filing_chunks
+    description: PUBLIC 10-K text chunks (about 800 tokens, 100 overlap) for RAG.
+    columns:
+      - name: chunk_id
+        data_tests: [unique, not_null]
+      - name: section
+        data_tests:
+          - accepted_values:
+              arguments: {values: [Item 1A, Item 7, Item 8]}
+      - name: chunk_text
+        data_tests: [not_null]
