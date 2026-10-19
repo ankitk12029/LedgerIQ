@@ -38,7 +38,7 @@ def metrics(df: pd.DataFrame, by: str | None = None) -> pd.DataFrame:
     for g, d in groups:
         for m in METHODS:
             err = d[m] - d["actual"]
-            row = {"scope": by or "all", "group": str(g), "method": m, "n": len(d),
+            row = {"scope": by or "all", "group_name": str(g), "method": m, "n": len(d),
                    "mape": float((err.abs() / d["actual"]).mean()),
                    "wape": float(err.abs().sum() / d["actual"].sum()),
                    "bias": float(err.sum() / d["actual"].sum())}
@@ -50,9 +50,9 @@ def metrics(df: pd.DataFrame, by: str | None = None) -> pd.DataFrame:
 
 def improvement(m: pd.DataFrame, baseline: str = "naive") -> pd.DataFrame:
     """Relative MAPE improvement of every method over `baseline` within each scope/group (positive = better)."""
-    base = m[m["method"] == baseline].set_index(["scope", "group"])["mape"]
+    base = m[m["method"] == baseline].set_index(["scope", "group_name"])["mape"]
     out = m.copy()
-    out["mape_improvement_vs_" + baseline] = [1 - r.mape / base[(r.scope, r.group)] for r in out.itertuples()]
+    out["mape_improvement_vs_" + baseline] = [1 - r.mape / base[(r.scope, r.group_name)] for r in out.itertuples()]
     return out
 
 
@@ -64,7 +64,7 @@ def full_report(comp: pd.DataFrame, holdout_origin: str) -> pd.DataFrame:
 def rolling_origin_wins(comp: pd.DataFrame) -> pd.DataFrame:
     """Per origin: MAPE of each method, so you can see whether an ML win is consistent or one lucky quarter."""
     m = metrics(comp, "origin_period")
-    return m.pivot(index="group", columns="method", values="mape")[METHODS]
+    return m.pivot(index="group_name", columns="method", values="mape")[METHODS]
 
 
 if __name__ == "__main__":

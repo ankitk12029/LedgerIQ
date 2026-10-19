@@ -74,11 +74,12 @@ def log_model(con, name: str, version: str, params: dict, metrics: dict) -> None
 
 
 # ------------------------------------------------------------------ forecast
-def forecast(con) -> None:
+def forecast(con, reuse: bool = False) -> None:
     run_sql_file(con, "03_ml_forecast.sql")
     cur = con.cursor()
-    cur.execute("DELETE FROM ML.FORECAST_BACKTEST")
-    for origin in ORIGINS:
+    if not reuse:
+        cur.execute("DELETE FROM ML.FORECAST_BACKTEST")
+    for origin in [] if reuse else ORIGINS:
         tag = origin.replace("-", "_")
         model = f"ML.SPEND_FORECAST_{tag}"
         print("forecast origin", origin)
@@ -98,7 +99,7 @@ def forecast(con) -> None:
         df[cols] = df[cols].astype(float)
     comp = fm.build_comparison(actuals, ml, owner)
     report = fm.full_report(comp, HOLDOUT)
-    by_origin = fm.rolling_origin_wins(comp).reset_index().rename(columns={"group": "origin_period"})
+    by_origin = fm.rolling_origin_wins(comp).reset_index().rename(columns={"group_name": "origin_period"})
     save(con, report, "EVAL", "FORECAST_METRICS", "forecast_metrics.csv")
     save(con, by_origin, "EVAL", "FORECAST_MAPE_BY_ORIGIN", "forecast_mape_by_origin.csv")
     comp.to_csv(RESULTS / "forecast_comparison.csv", index=False)
@@ -183,12 +184,13 @@ def anomaly(con) -> None:
 def main():
     ap_ = argparse.ArgumentParser()
     ap_.add_argument("step", choices=["forecast", "anomaly", "all"])
+    ap_.add_argument("--reuse", action="store_true", help="forecast: reuse forecasts already in ML.FORECAST_BACKTEST instead of retraining")
     args = ap_.parse_args()
     con = ls.connect()
     try:
         con.cursor().execute(f"USE DATABASE {DB}")
         if args.step in ("forecast", "all"):
-            forecast(con)
+            forecast(con, args.reuse)
         if args.step in ("anomaly", "all"):
             anomaly(con)
     finally:
