@@ -1,0 +1,42 @@
+version: 2
+
+models:
+  - name: int_gl_doc_balance
+    description: One row per GL document with total debit and credit.
+    columns:
+      - name: source_doc_id
+        data_tests: [unique, not_null]
+
+  - name: int_period_close_flags
+    description: One row per GL line with days posted after the period close date.
+    columns:
+      - name: entry_id
+        data_tests: [unique, not_null]
+
+  - name: int_ap_gl_reconciliation
+    description: AP invoice vs linked GL debit line.
+    columns:
+      - name: invoice_id
+        data_tests: [unique, not_null]
+      - name: is_unlinked
+        data_tests:
+          - accepted_values:
+              arguments: {values: [false], quote: false}
+
+  - name: int_invoice_duplicates_candidates
+    description: Invoices that look like a duplicate of an earlier one (same vendor and amount within the window).
+    columns:
+      - name: invoice_id
+        data_tests: [unique, not_null]
+      - name: matched_invoice_id
+        data_tests: [not_null]
+
+  - name: int_gl_line_flags
+    description: One row per GL line with every rule-based exception flag.
+    columns:
+      - name: entry_id
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments: {to: ref('stg_gl_entry'), field: entry_id}
