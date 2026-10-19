@@ -26,6 +26,9 @@ CREATE ROLE IF NOT EXISTS LIQ_DEV;         -- builds and runs pipelines
 CREATE ROLE IF NOT EXISTS LIQ_ANALYST;     -- reads marts only
 CREATE ROLE IF NOT EXISTS LIQ_CONTROLLER;  -- analyst plus the anomaly review queue
 GRANT ROLE LIQ_ANALYST TO ROLE LIQ_CONTROLLER;
+-- Custom roles sit under SYSADMIN so admins can see (and fix) objects the pipeline roles create.
+GRANT ROLE LIQ_DEV TO ROLE SYSADMIN;
+GRANT ROLE LIQ_CONTROLLER TO ROLE SYSADMIN;   -- also covers LIQ_ANALYST, which LIQ_CONTROLLER inherits
 
 GRANT USAGE ON WAREHOUSE LIQ_WH TO ROLE LIQ_DEV;
 GRANT USAGE ON WAREHOUSE LIQ_WH TO ROLE LIQ_ANALYST;
