@@ -10,7 +10,7 @@ requires-python = ">=3.9"
 dependencies = ["pandas", "numpy", "pyyaml", "pyarrow", "requests", "beautifulsoup4", "lxml"]
 
 [project.optional-dependencies]
-dev = ["pytest", "ruff", "sqlfluff", "duckdb", "jinja2"]
+dev = ["pytest", "ruff", "sqlfluff", "duckdb", "jinja2", "scikit-learn"]
 snowflake = ["snowflake-connector-python", "snowflake-snowpark-python", "dbt-core>=1.10,<2", "dbt-snowflake>=1.10,<2", "streamlit", "scikit-learn"]
 
 [tool.ruff]
