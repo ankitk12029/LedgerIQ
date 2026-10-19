@@ -12,3 +12,4 @@ dbt/dbt_packages/
 .pytest_cache/
 .ruff_cache/
 dbt/.user.yml
+*.egg-info/

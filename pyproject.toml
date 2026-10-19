@@ -1,3 +1,7 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "ledgeriq"
 version = "0.1.0"
@@ -6,5 +10,18 @@ requires-python = ">=3.9"
 dependencies = ["pandas", "numpy", "pyyaml", "pyarrow", "requests", "beautifulsoup4", "lxml"]
 
 [project.optional-dependencies]
-dev = ["pytest", "ruff", "sqlfluff"]
+dev = ["pytest", "ruff", "sqlfluff", "duckdb", "jinja2"]
 snowflake = ["snowflake-connector-python", "snowflake-snowpark-python", "dbt-snowflake", "streamlit", "scikit-learn"]
+
+[tool.ruff]
+line-length = 160
+target-version = "py39"
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.setuptools]
+py-modules = []   # scripts, not an installable package; avoids flat-layout auto-discovery errors
