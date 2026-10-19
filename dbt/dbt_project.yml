@@ -1,0 +1,33 @@
+name: ledgeriq
+version: "0.1.0"
+config-version: 2
+profile: ledgeriq
+
+model-paths: ["models"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+clean-targets: ["target", "dbt_packages"]
+
+# All ledger data is SYNTHETIC; SEC data is public. See repo README.
+vars:
+  # a posting is "late" if it lands after the period close date (dim_period.close_date)
+  ap_gl_tolerance: 0.01          # AP invoice vs linked GL line, absolute dollars
+  duplicate_window_days: 5       # same vendor + amount within this many days is a duplicate candidate
+
+models:
+  ledgeriq:
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema: intermediate
+      +materialized: view
+    marts:
+      +schema: marts
+      +materialized: table
+
+# Failing rows of every test are stored in EVAL (or the per-run CI schema) for the data-health page.
+data_tests:
+  ledgeriq:
+    +store_failures: true
+    +schema: eval
