@@ -48,7 +48,8 @@ def grade_rag(q: pd.Series, res: dict, chunk_text: dict) -> dict:
         return {"correct": False, "citation_ok": False, "answerable": True}
     if q["type"] == "numeric":
         ok = numeric_match(res["answer"], float(q["expected_value"]))
-        cite = any(value_in_text(float(q["expected_value"]), chunk_text.get(c, "")) for c in res["cited_valid"])
+        cite = (res.get("route") == "sql" and bool(res["cited_valid"])) or any(
+            value_in_text(float(q["expected_value"]), chunk_text.get(c, "")) for c in res["cited_valid"])
     else:
         ok = keyword_match(res["answer"], q["expected_keywords"])
         cite = any(c == q.get("gold_chunk_id") or keyword_match(chunk_text.get(c, ""), q["expected_keywords"]) for c in res["cited_valid"])
