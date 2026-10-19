@@ -1,12 +1,9 @@
--- LedgerIQ Phase 6b: Cortex Search over the 10-K chunks. Run once by ai/run_cortex.py setup (LIQ_DEV).
--- A plain table is the search source (a view over RAW would need change tracking on the base table).
+-- LedgerIQ Phase 6b (OPTIONAL, paid accounts only): Cortex Search over the 10-K chunks.
+-- Trial accounts block the embedding function it needs (EMBED_TEXT_768), so the default retriever is BM25 (ai/retrieve.py).
+-- Run with: python ai/run_cortex.py setup --cortex-search   then   export LIQ_RETRIEVER=cortex
 USE ROLE LIQ_DEV;
 USE WAREHOUSE LIQ_WH;
 USE DATABASE LEDGERIQ;
-
-CREATE OR REPLACE TABLE AI.FILING_CHUNKS_SRC AS
-SELECT chunk_id, chunk_text, company, fiscal_year::VARCHAR AS fiscal_year, section
-FROM STAGING.STG_FILING_CHUNKS;
 
 CREATE OR REPLACE CORTEX SEARCH SERVICE AI.FILINGS_SEARCH
   ON chunk_text

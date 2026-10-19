@@ -26,3 +26,8 @@ CREATE TABLE IF NOT EXISTS AI.VARIANCE_COMMENTARY (
   facts VARIANT, commentary VARCHAR, number_check_passed BOOLEAN, unsupported_numbers VARIANT,
   model VARCHAR, prompt_version VARCHAR, status VARCHAR, created_at TIMESTAMP_NTZ DEFAULT CURRENT_TIMESTAMP()
 );
+
+-- text chunks the assistant retrieves from (also the source for Cortex Search on paid accounts)
+CREATE OR REPLACE TABLE AI.FILING_CHUNKS_SRC AS
+SELECT chunk_id, chunk_text, company, fiscal_year::VARCHAR AS fiscal_year, section
+FROM STAGING.STG_FILING_CHUNKS;
