@@ -1,0 +1,64 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  python:
+    name: Lint and test (no Snowflake needed)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      # generator determinism and defect rates, SEC ingest logic, and every dbt model + test run in DuckDB
+      - run: pytest -q
+
+  dbt:
+    name: dbt build in a per-run Snowflake schema
+    needs: python
+    runs-on: ubuntu-latest
+    # Secrets are not available to forks, and the Snowflake trial may not exist yet: skip instead of failing.
+    if: ${{ vars.SNOWFLAKE_ENABLED == 'true' }}
+    env:
+      SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+      SNOWFLAKE_USER: ${{ secrets.SNOWFLAKE_USER }}
+      SNOWFLAKE_ROLE: ${{ secrets.SNOWFLAKE_ROLE }}
+      SNOWFLAKE_PRIVATE_KEY_PATH: ${{ github.workspace }}/liq_ci_key.p8
+      CI_RUN_ID: ${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -e ".[snowflake]"
+      - name: Write private key (never committed)
+        run: |
+          printf '%s' "${{ secrets.SNOWFLAKE_PRIVATE_KEY }}" > "$SNOWFLAKE_PRIVATE_KEY_PATH"
+          chmod 600 "$SNOWFLAKE_PRIVATE_KEY_PATH"
+      - name: Build and test into CI_<run_id>
+        working-directory: dbt
+        run: |
+          dbt deps
+          dbt build --target ci --profiles-dir .
+      - name: Drop the CI schema
+        if: always()
+        working-directory: dbt
+        run: dbt run-operation drop_ci_schema --target ci --profiles-dir .
+      - name: Remove private key
+        if: always()
+        run: rm -f "$SNOWFLAKE_PRIVATE_KEY_PATH"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dbt-artifacts
+          path: |
+            dbt/target/manifest.json
+            dbt/target/run_results.json
