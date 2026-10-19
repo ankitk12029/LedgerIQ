@@ -1,0 +1,14 @@
+data/
+.venv/
+__pycache__/
+*.pyc
+.env
+*.p8
+*.pem
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+.DS_Store
+.pytest_cache/
+.ruff_cache/
+dbt/.user.yml
