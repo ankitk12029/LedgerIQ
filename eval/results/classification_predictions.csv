@@ -1,0 +1,247 @@
+chunk_id,label
+ABT-2023-1A-0000,supply chain
+ABT-2023-1A-0001,cybersecurity
+ABT-2023-1A-0002,regulatory
+ABT-2023-1A-0003,regulatory
+ABT-2023-1A-0004,regulatory
+ABT-2023-1A-0005,regulatory
+ABT-2023-1A-0006,other
+ABT-2023-1A-0007,supply chain
+ABT-2023-1A-0008,regulatory
+ABT-2023-1A-0009,other
+ABT-2024-1A-0000,supply chain
+ABT-2024-1A-0001,cybersecurity
+ABT-2024-1A-0002,regulatory
+ABT-2024-1A-0003,regulatory
+ABT-2024-1A-0004,regulatory
+ABT-2024-1A-0005,litigation
+ABT-2024-1A-0006,competition
+ABT-2024-1A-0007,supply chain
+ABT-2024-1A-0008,regulatory
+ABT-2025-1A-0000,cybersecurity
+ABT-2025-1A-0001,regulatory
+ABT-2025-1A-0002,regulatory
+ABT-2025-1A-0003,regulatory
+ABT-2025-1A-0004,regulatory
+ABT-2025-1A-0005,regulatory
+ABT-2025-1A-0006,supply chain
+ABT-2025-1A-0007,regulatory
+ABT-2025-1A-0008,other
+ISRG-2023-1A-0000,competition
+ISRG-2023-1A-0002,supply chain
+ISRG-2023-1A-0006,litigation
+ISRG-2023-1A-0009,supply chain
+ISRG-2023-1A-0011,regulatory
+ISRG-2023-1A-0012,supply chain
+ISRG-2023-1A-0015,cybersecurity
+ISRG-2023-1A-0016,cybersecurity
+ISRG-2023-1A-0022,regulatory
+ISRG-2023-1A-0026,regulatory
+ISRG-2023-1A-0029,supply chain
+ISRG-2023-1A-0030,regulatory
+ISRG-2023-1A-0036,regulatory
+ISRG-2023-1A-0041,regulatory
+ISRG-2023-1A-0042,regulatory
+ISRG-2023-1A-0046,regulatory
+ISRG-2023-1A-0049,regulatory
+ISRG-2023-1A-0051,litigation
+ISRG-2023-1A-0052,litigation
+ISRG-2024-1A-0000,competition
+ISRG-2024-1A-0002,regulatory
+ISRG-2024-1A-0004,regulatory
+ISRG-2024-1A-0006,supply chain
+ISRG-2024-1A-0007,supply chain
+ISRG-2024-1A-0012,cybersecurity
+ISRG-2024-1A-0015,regulatory
+ISRG-2024-1A-0023,regulatory
+ISRG-2024-1A-0030,other
+ISRG-2024-1A-0031,regulatory
+ISRG-2024-1A-0032,regulatory
+ISRG-2024-1A-0034,regulatory
+ISRG-2024-1A-0039,regulatory
+ISRG-2024-1A-0040,regulatory
+ISRG-2024-1A-0046,regulatory
+ISRG-2024-1A-0047,regulatory
+ISRG-2024-1A-0049,litigation
+ISRG-2025-1A-0000,competition
+ISRG-2025-1A-0007,supply chain
+ISRG-2025-1A-0008,supply chain
+ISRG-2025-1A-0010,supply chain
+ISRG-2025-1A-0011,cybersecurity
+ISRG-2025-1A-0014,regulatory
+ISRG-2025-1A-0015,regulatory
+ISRG-2025-1A-0016,supply chain
+ISRG-2025-1A-0018,regulatory
+ISRG-2025-1A-0019,regulatory
+ISRG-2025-1A-0022,regulatory
+ISRG-2025-1A-0023,regulatory
+ISRG-2025-1A-0025,regulatory
+ISRG-2025-1A-0026,regulatory
+ISRG-2025-1A-0028,competition
+ISRG-2025-1A-0031,supply chain
+ISRG-2025-1A-0034,regulatory
+ISRG-2025-1A-0035,regulatory
+ISRG-2025-1A-0037,regulatory
+ISRG-2025-1A-0039,regulatory
+ISRG-2025-1A-0041,regulatory
+ISRG-2025-1A-0042,regulatory
+ISRG-2025-1A-0044,regulatory
+ISRG-2025-1A-0051,litigation
+MCD-2023-1A-0000,other
+MCD-2023-1A-0001,other
+MCD-2023-1A-0002,competition
+MCD-2023-1A-0003,regulatory
+MCD-2023-1A-0004,supply chain
+MCD-2023-1A-0005,litigation
+MCD-2023-1A-0006,supply chain
+MCD-2023-1A-0007,cybersecurity
+MCD-2023-1A-0008,litigation
+MCD-2023-1A-0009,regulatory
+MCD-2023-1A-0010,other
+MCD-2023-1A-0011,supply chain
+MCD-2024-1A-0000,other
+MCD-2024-1A-0001,other
+MCD-2024-1A-0002,competition
+MCD-2024-1A-0003,litigation
+MCD-2024-1A-0004,supply chain
+MCD-2024-1A-0005,litigation
+MCD-2024-1A-0006,supply chain
+MCD-2024-1A-0007,cybersecurity
+MCD-2024-1A-0008,litigation
+MCD-2024-1A-0009,regulatory
+MCD-2024-1A-0010,other
+MCD-2024-1A-0011,other
+MCD-2024-1A-0012,other
+MCD-2025-1A-0000,other
+MCD-2025-1A-0001,other
+MCD-2025-1A-0002,competition
+MCD-2025-1A-0003,litigation
+MCD-2025-1A-0004,supply chain
+MCD-2025-1A-0005,litigation
+MCD-2025-1A-0006,supply chain
+MCD-2025-1A-0007,cybersecurity
+MCD-2025-1A-0008,regulatory
+MCD-2025-1A-0009,litigation
+MCD-2025-1A-0010,regulatory
+MCD-2025-1A-0011,regulatory
+MCD-2025-1A-0012,regulatory
+MDT-2024-1A-0000,competition
+MDT-2024-1A-0001,supply chain
+MDT-2024-1A-0002,supply chain
+MDT-2024-1A-0003,other
+MDT-2024-1A-0004,regulatory
+MDT-2024-1A-0005,regulatory
+MDT-2024-1A-0006,regulatory
+MDT-2024-1A-0007,regulatory
+MDT-2024-1A-0008,litigation
+MDT-2024-1A-0009,cybersecurity
+MDT-2024-1A-0010,cybersecurity
+MDT-2024-1A-0011,regulatory
+MDT-2024-1A-0012,regulatory
+MDT-2024-1A-0013,regulatory
+MDT-2024-1A-0014,litigation
+MDT-2024-1A-0015,litigation
+MDT-2024-1A-0018,supply chain
+MDT-2024-1A-0019,supply chain
+MDT-2024-1A-0020,regulatory
+MDT-2025-1A-0000,competition
+MDT-2025-1A-0001,supply chain
+MDT-2025-1A-0002,supply chain
+MDT-2025-1A-0003,other
+MDT-2025-1A-0005,regulatory
+MDT-2025-1A-0007,regulatory
+MDT-2025-1A-0008,litigation
+MDT-2025-1A-0009,cybersecurity
+MDT-2025-1A-0010,cybersecurity
+MDT-2025-1A-0011,regulatory
+MDT-2025-1A-0012,regulatory
+MDT-2025-1A-0013,regulatory
+MDT-2025-1A-0014,litigation
+MDT-2025-1A-0015,litigation
+MDT-2025-1A-0016,regulatory
+MDT-2025-1A-0017,regulatory
+MDT-2025-1A-0018,supply chain
+MDT-2025-1A-0019,supply chain
+MDT-2025-1A-0020,competition
+MDT-2026-1A-0000,competition
+MDT-2026-1A-0001,competition
+MDT-2026-1A-0002,supply chain
+MDT-2026-1A-0003,supply chain
+MDT-2026-1A-0004,litigation
+MDT-2026-1A-0005,regulatory
+MDT-2026-1A-0006,regulatory
+MDT-2026-1A-0007,regulatory
+MDT-2026-1A-0008,regulatory
+MDT-2026-1A-0009,litigation
+MDT-2026-1A-0010,litigation
+MDT-2026-1A-0011,litigation
+MDT-2026-1A-0012,litigation
+MDT-2026-1A-0014,regulatory
+MDT-2026-1A-0015,regulatory
+MDT-2026-1A-0016,regulatory
+MDT-2026-1A-0017,regulatory
+MDT-2026-1A-0018,supply chain
+MDT-2026-1A-0019,supply chain
+MDT-2026-1A-0020,other
+MDT-2026-1A-0022,regulatory
+MDT-2026-1A-0023,regulatory
+NKE-2024-1A-0002,competition
+NKE-2024-1A-0003,competition
+NKE-2024-1A-0005,regulatory
+NKE-2024-1A-0006,supply chain
+NKE-2024-1A-0007,supply chain
+NKE-2024-1A-0008,other
+NKE-2024-1A-0009,regulatory
+NKE-2024-1A-0010,competition
+NKE-2024-1A-0011,competition
+NKE-2024-1A-0014,cybersecurity
+NKE-2024-1A-0016,supply chain
+NKE-2024-1A-0018,supply chain
+NKE-2024-1A-0019,supply chain
+NKE-2024-1A-0020,regulatory
+NKE-2024-1A-0021,regulatory
+NKE-2024-1A-0022,regulatory
+NKE-2024-1A-0023,cybersecurity
+NKE-2024-1A-0026,regulatory
+NKE-2024-1A-0027,litigation
+NKE-2025-1A-0000,litigation
+NKE-2025-1A-0001,litigation
+NKE-2025-1A-0002,competition
+NKE-2025-1A-0003,competition
+NKE-2025-1A-0007,supply chain
+NKE-2025-1A-0008,other
+NKE-2025-1A-0010,competition
+NKE-2025-1A-0011,supply chain
+NKE-2025-1A-0012,competition
+NKE-2025-1A-0013,cybersecurity
+NKE-2025-1A-0014,cybersecurity
+NKE-2025-1A-0016,competition
+NKE-2025-1A-0018,supply chain
+NKE-2025-1A-0019,supply chain
+NKE-2025-1A-0021,regulatory
+NKE-2025-1A-0023,regulatory
+NKE-2025-1A-0024,regulatory
+NKE-2025-1A-0025,regulatory
+NKE-2025-1A-0026,regulatory
+NKE-2026-1A-0000,litigation
+NKE-2026-1A-0001,regulatory
+NKE-2026-1A-0002,competition
+NKE-2026-1A-0003,competition
+NKE-2026-1A-0004,other
+NKE-2026-1A-0005,supply chain
+NKE-2026-1A-0006,regulatory
+NKE-2026-1A-0008,other
+NKE-2026-1A-0009,competition
+NKE-2026-1A-0010,other
+NKE-2026-1A-0011,supply chain
+NKE-2026-1A-0012,cybersecurity
+NKE-2026-1A-0013,cybersecurity
+NKE-2026-1A-0014,cybersecurity
+NKE-2026-1A-0016,competition
+NKE-2026-1A-0017,regulatory
+NKE-2026-1A-0018,supply chain
+NKE-2026-1A-0021,regulatory
+NKE-2026-1A-0022,cybersecurity
+NKE-2026-1A-0023,regulatory
+NKE-2026-1A-0025,regulatory
+NKE-2026-1A-0027,litigation
