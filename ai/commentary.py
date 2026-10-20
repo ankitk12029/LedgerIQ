@@ -51,7 +51,8 @@ def build_packet(unit: pd.Series, bva: pd.DataFrame, bridge: pd.DataFrame, ap_li
             "prior_year_same_month_actual": _r(prior)}
     facts = {"unit": {"period": period, "fiscal_year": int(unit["fiscal_year"]), "account": unit["account_name"], "pnl_line": unit["pnl_line"],
                       "cost_center": None if cc is None else unit["cost_center_name"], "scope": "company-wide" if cc is None else "cost center",
-                      "direction": "favorable" if unit["is_favorable"] else "unfavorable"},
+                      "direction": "favorable" if unit["is_favorable"] else "unfavorable",
+                      "position_vs_budget": "above budget" if unit["variance_amount"] > 0 else "below budget" if unit["variance_amount"] < 0 else "on budget"},
              "numbers": nums}
     br = bridge[(bridge["period"] == period) & (bridge["account_id"] == acct)]
     br = br[br["cost_center_id"].isna()] if cc is None else br[br["cost_center_id"] == cc]
