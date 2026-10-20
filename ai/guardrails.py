@@ -63,3 +63,18 @@ def parse_answer(text: str, retrieved_ids: list) -> dict:
     cited = CITATION.findall(text)
     return {"declined": DECLINE in text, "cited": cited, "cited_valid": [c for c in cited if c in set(retrieved_ids)],
             "has_invalid_citation": any(c not in set(retrieved_ids) for c in cited)}
+
+
+PREAMBLE = re.compile(r"^\s*(here is|here's|here are)[^\n]*:\s*\n+", re.I)
+
+
+def strip_preamble(text: str) -> str:
+    return PREAMBLE.sub("", text, count=1).strip()
+
+
+def check_direction(text: str, direction: str) -> bool:
+    """The text must use the right word: 'unfavorable' for unfavorable variances, 'favorable' (and not 'unfavorable') otherwise."""
+    low = text.lower().replace("unfavourable", "unfavorable").replace("favourable", "favorable")
+    if direction == "unfavorable":
+        return "unfavorable" in low
+    return "favorable" in low and "unfavorable" not in low

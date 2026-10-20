@@ -24,7 +24,7 @@ def select_units(bva: pd.DataFrame, periods: list) -> pd.DataFrame:
     cc = b[b["cost_center_id"].notna()].assign(grain="cc_account")
     acct = (b.groupby(["period", "fiscal_year", "fiscal_quarter", "account_id", "account_name", "pnl_group", "pnl_line", "favorable_direction"],
                       as_index=False)[["actual_amount", "budget_amount", "variance_amount"]].sum()
-              .assign(grain="account", cost_center_id=np.nan, department="All", function_group="All"))
+              .assign(grain="account", cost_center_id=np.nan, cost_center_name="All cost centers", department="All", function_group="All"))
     acct["variance_pct"] = np.where(acct["budget_amount"] == 0, np.nan, acct["variance_amount"] / acct["budget_amount"])
     acct["is_material"] = acct["variance_amount"].abs() >= np.maximum(acct["budget_amount"].abs() * 0.05, 25000)
     acct["is_favorable"] = np.where(acct["favorable_direction"] == "higher", acct["variance_amount"] >= 0, acct["variance_amount"] <= 0)
@@ -50,7 +50,7 @@ def build_packet(unit: pd.Series, bva: pd.DataFrame, bridge: pd.DataFrame, ap_li
             "variance_pct": _r(unit["variance_pct"] * 100, 1) if pd.notna(unit["variance_pct"]) else None,
             "prior_year_same_month_actual": _r(prior)}
     facts = {"unit": {"period": period, "fiscal_year": int(unit["fiscal_year"]), "account": unit["account_name"], "pnl_line": unit["pnl_line"],
-                      "cost_center": None if cc is None else unit["department"], "scope": "company-wide" if cc is None else "cost center",
+                      "cost_center": None if cc is None else unit["cost_center_name"], "scope": "company-wide" if cc is None else "cost center",
                       "direction": "favorable" if unit["is_favorable"] else "unfavorable"},
              "numbers": nums}
     br = bridge[(bridge["period"] == period) & (bridge["account_id"] == acct)]

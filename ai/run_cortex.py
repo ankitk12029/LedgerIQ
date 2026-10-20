@@ -123,13 +123,18 @@ def commentary(con, args):
         u = pd.Series(u._asdict())
         facts = cm.build_packet(u, bva, bridge, ap_lines)
         out = cortex.complete(cur, prompts.COMMENTARY_PROMPT.format(facts=cm.packet_json(facts)), args.model, max_tokens=250)
-        ok, bad = gr.check_numbers(out["text"], facts)
+        text = gr.strip_preamble(out["text"])
+        nums_ok, bad = gr.check_numbers(text, facts)
+        dir_ok = gr.check_direction(text, facts["unit"]["direction"])
+        ok = nums_ok and dir_ok
         cc = None if pd.isna(u["cost_center_id"]) else int(u["cost_center_id"])
         rows.append({"unit_id": u["unit_id"], "grain": u["grain"], "period": u["period"], "account_id": int(u["account_id"]), "cost_center_id": cc,
-                     "commentary": out["text"], "number_check_passed": ok, "unsupported_numbers": ";".join(bad)})
+                     "commentary": text, "number_check_passed": nums_ok, "direction_check_passed": dir_ok,
+                     "guardrails_passed": ok, "unsupported_numbers": ";".join(bad)})
         cur.execute("INSERT INTO AI.VARIANCE_COMMENTARY (unit_id, grain, period, account_id, cost_center_id, facts, commentary, number_check_passed, "
-                    "unsupported_numbers, model, prompt_version, status) SELECT %s, %s, %s, %s, %s, PARSE_JSON(%s), %s, %s, PARSE_JSON(%s), %s, %s, %s",
-                    (u["unit_id"], u["grain"], u["period"], int(u["account_id"]), cc, json.dumps(facts, default=float), out["text"], ok, json.dumps(bad),
+                    "unsupported_numbers, direction_check_passed, model, prompt_version, status) "
+                    "SELECT %s, %s, %s, %s, %s, PARSE_JSON(%s), %s, %s, PARSE_JSON(%s), %s, %s, %s, %s",
+                    (u["unit_id"], u["grain"], u["period"], int(u["account_id"]), cc, json.dumps(facts, default=float), text, nums_ok, json.dumps(bad), dir_ok,
                      args.model, prompts.COMMENTARY_VERSION, "draft" if ok else "rejected"))
     comm = pd.DataFrame(rows)
     comm.to_csv(RESULTS / "variance_commentary.csv", index=False)
@@ -139,6 +144,7 @@ def commentary(con, args):
     rec = eval_ai.event_recall(events, comm)
     rec.to_csv(RESULTS / "commentary_event_recall.csv", index=False)
     summ = {"commentaries": len(comm), "number_check_pass_rate": float(comm["number_check_passed"].mean()),
+            "direction_check_pass_rate": float(comm["direction_check_passed"].mean()), "guardrails_pass_rate": float(comm["guardrails_passed"].mean()),
             "events_named": int(rec["named"].sum()), "events_total": len(rec)}
     print(rec.to_string(index=False))
     print(json.dumps(summ, indent=2))

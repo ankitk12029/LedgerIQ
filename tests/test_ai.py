@@ -164,3 +164,17 @@ def test_routed_answers_count_as_cited():
     q = pd.Series({"type": "numeric", "expected_value": 51_362_000_000})
     r = router.try_answer(FACTS_DF, "What was Nike's total revenue for fiscal year 2024?")
     assert ev.grade_rag(q, r, {})["citation_ok"]
+
+
+# ---------------------------------------------------------------- direction and preamble guardrails
+def test_direction_check():
+    assert gr.check_direction("An unfavorable variance of $5.", "unfavorable")
+    assert not gr.check_direction("A favorable variance.", "unfavorable")
+    assert gr.check_direction("A favourable variance.", "favorable")
+    assert not gr.check_direction("An unfavorable variance.", "favorable")          # the trial run's real mistake
+    assert not gr.check_direction("No direction stated.", "favorable")
+
+
+def test_preamble_is_stripped():
+    assert gr.strip_preamble("Here is the budget-variance commentary for the CFO:\n\nSpend was over budget.") == "Spend was over budget."
+    assert gr.strip_preamble("Spend was over budget. Here is why:\nx") == "Spend was over budget. Here is why:\nx"
