@@ -52,6 +52,7 @@ enriched as (
         a.pnl_line,
         a.favorable_direction,
         j.cost_center_id,
+        coalesce(c.cost_center_name, 'Unassigned') as cost_center_name,
         coalesce(c.department, 'Unassigned') as department,
         coalesce(c.function_group, 'Unassigned') as function_group,
         j.actual_amount,
