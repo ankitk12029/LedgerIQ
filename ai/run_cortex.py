@@ -3,6 +3,7 @@
   setup       create AI tables and the retrieval source table (add --cortex-search on a paid account)
   classify    CLASSIFY_TEXT on the 246 sampled risk chunks, SUMMARIZE on 15 MD&A chunks; scores accuracy if you labelled 50
   rag-eval    ask every verified question in eval/rag_questions.csv (figures routed to SEC facts, text via BM25 RAG), grade, log
+  commentary-recheck  re-apply the current guardrails to stored commentary (no LLM calls)
   commentary  draft variance commentary for the largest material variances, run the number check, score seeded-event recall
 
 Same SNOWFLAKE_* environment variables as the other scripts. Results: eval/results/*.csv, AI.* tables, EVAL.EVAL_RUNS.
@@ -136,22 +137,49 @@ def commentary(con, args):
                     "SELECT %s, %s, %s, %s, %s, PARSE_JSON(%s), %s, %s, PARSE_JSON(%s), %s, %s, %s, %s",
                     (u["unit_id"], u["grain"], u["period"], int(u["account_id"]), cc, json.dumps(facts, default=float), text, nums_ok, json.dumps(bad), dir_ok,
                      args.model, prompts.COMMENTARY_VERSION, "draft" if ok else "rejected"))
-    comm = pd.DataFrame(rows)
+    report_commentary(con, pd.DataFrame(rows), args.model)
+
+
+def report_commentary(con, comm: pd.DataFrame, model: str) -> None:
+    """Score a set of commentaries. Event recall is shown for ALL drafts and for drafts that PASSED the guardrails:
+    only the second is what a reviewer would ever see as a usable draft."""
     comm.to_csv(RESULTS / "variance_commentary.csv", index=False)
     events = ml.query(con, "SELECT * FROM EVAL.BUSINESS_EVENTS")
     for c in ("cost_center_id", "account_id"):
         events[c] = pd.to_numeric(events[c])
-    rec = eval_ai.event_recall(events, comm)
+    rec_all = eval_ai.event_recall(events, comm)
+    rec_ok = eval_ai.event_recall(events, comm[comm["guardrails_passed"]])
+    rec = rec_all.merge(rec_ok, on=["event_id", "event_type"], suffixes=("_all_drafts", "_passed_drafts"))
     rec.to_csv(RESULTS / "commentary_event_recall.csv", index=False)
-    summ = {"commentaries": len(comm), "number_check_pass_rate": float(comm["number_check_passed"].mean()),
+    summ = {"model": model, "commentaries": len(comm), "number_check_pass_rate": float(comm["number_check_passed"].mean()),
             "direction_check_pass_rate": float(comm["direction_check_passed"].mean()), "guardrails_pass_rate": float(comm["guardrails_passed"].mean()),
-            "events_named": int(rec["named"].sum()), "events_total": len(rec)}
+            "events_named_all_drafts": int(rec["named_all_drafts"].sum()), "events_named_passed_drafts": int(rec["named_passed_drafts"].sum()),
+            "events_total": len(rec)}
     print(rec.to_string(index=False))
     print(json.dumps(summ, indent=2))
-    ml.log_metrics(con, str(uuid.uuid4()), {f"commentary_{k}": v for k, v in summ.items()})
+    ml.log_metrics(con, str(uuid.uuid4()), {f"commentary_{k}": v for k, v in summ.items() if k != "model"})
 
 
-STEPS = {"setup": setup, "classify": classify, "rag-eval": rag_eval, "commentary": commentary}
+def commentary_recheck(con, args):
+    """Re-apply the (current) guardrails to commentary already stored in AI.VARIANCE_COMMENTARY. No LLM calls."""
+    df = ml.query(con, "SELECT unit_id, grain, period, account_id, cost_center_id, facts, commentary, model FROM AI.VARIANCE_COMMENTARY")
+    rows, cur = [], con.cursor()
+    for r in df.itertuples():
+        facts = json.loads(r.facts)
+        text = gr.strip_preamble(r.commentary)
+        nums_ok, bad = gr.check_numbers(text, facts)
+        dir_ok = gr.check_direction(text, facts["unit"]["direction"])
+        ok = nums_ok and dir_ok
+        cur.execute("UPDATE AI.VARIANCE_COMMENTARY SET commentary = %s, number_check_passed = %s, direction_check_passed = %s, "
+                    "unsupported_numbers = PARSE_JSON(%s), status = %s WHERE unit_id = %s",
+                    (text, nums_ok, dir_ok, json.dumps(bad), "draft" if ok else "rejected", r.unit_id))
+        rows.append({"unit_id": r.unit_id, "grain": r.grain, "period": r.period, "account_id": int(r.account_id),
+                     "cost_center_id": None if pd.isna(r.cost_center_id) else int(r.cost_center_id), "commentary": text,
+                     "number_check_passed": nums_ok, "direction_check_passed": dir_ok, "guardrails_passed": ok, "unsupported_numbers": ";".join(bad)})
+    report_commentary(con, pd.DataFrame(rows), df["model"].iloc[0])
+
+
+STEPS = {"setup": setup, "classify": classify, "rag-eval": rag_eval, "commentary": commentary, "commentary-recheck": commentary_recheck}
 
 
 def main():

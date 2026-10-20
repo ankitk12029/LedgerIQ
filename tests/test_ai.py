@@ -178,3 +178,10 @@ def test_direction_check():
 def test_preamble_is_stripped():
     assert gr.strip_preamble("Here is the budget-variance commentary for the CFO:\n\nSpend was over budget.") == "Spend was over budget."
     assert gr.strip_preamble("Spend was over budget. Here is why:\nx") == "Spend was over budget. Here is why:\nx"
+
+
+def test_digits_inside_names_and_ids_are_not_figures():
+    facts = {"unit": {"direction": "unfavorable"}, "numbers": {"variance": 118224.0},
+             "largest_invoices": [{"invoice_id": "AP-0031894", "vendor": "Synthetic Vendor 0328", "amount": 480000.0}]}
+    assert gr.check_numbers("Synthetic Vendor 0328 billed $480,000 on AP-0031894; variance $118,224.", facts)[0]
+    assert not gr.check_numbers("Synthetic Vendor 0328 billed $480,000; variance $128,224.", facts)[0]    # a wrong figure still fails

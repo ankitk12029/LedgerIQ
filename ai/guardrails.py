@@ -48,9 +48,28 @@ def fact_numbers(facts) -> list:
     return vals
 
 
+def fact_strings(facts) -> list:
+    """Text values in the facts (vendor names, account names, invoice ids). Digits inside them are labels, not figures."""
+    out = []
+
+    def walk(x):
+        if isinstance(x, dict):
+            for v in x.values():
+                walk(v)
+        elif isinstance(x, (list, tuple)):
+            for v in x:
+                walk(v)
+        elif isinstance(x, str) and any(ch.isdigit() for ch in x):
+            out.append(x)
+    walk(facts)
+    return sorted(set(out), key=len, reverse=True)
+
+
 def check_numbers(text: str, facts) -> tuple:
     """(passed, unsupported). Every number in `text` must match a fact within its own rounding (plus 0.5% relative)."""
     support = fact_numbers(facts)
+    for label in fact_strings(facts):
+        text = text.replace(label, " ")
     bad = []
     for value, half, raw in parse_numbers(text):
         if not any(abs(value - f) <= max(half, 0.005 * abs(f)) + 1e-9 for f in support):
