@@ -1,0 +1,4 @@
+event_id,event_type,commentaries_for_event_all_drafts,commentaries_naming_event_all_drafts,named_all_drafts,commentaries_for_event_passed_drafts,commentaries_naming_event_passed_drafts,named_passed_drafts
+EVT-001,hiring_surge,9,6,True,7,4,True
+EVT-002,vendor_price_increase,1,1,True,1,1,True
+EVT-003,legal_settlement,1,1,True,0,0,False
