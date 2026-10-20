@@ -34,6 +34,16 @@ import run_snowflake_ml as ml  # noqa: E402  (reuses query / save / log_metrics 
 RESULTS = ROOT / "eval" / "results"
 
 
+def read_labels(path: Path) -> pd.DataFrame:
+    """Hand-edited CSVs: Excel for Mac saves Mac Roman, not UTF-8. Try UTF-8 first, then fall back."""
+    for enc in ("utf-8-sig", "mac_roman"):
+        try:
+            return pd.read_csv(path, encoding=enc)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError(f"cannot decode {path}")
+
+
 def setup(con, args):
     ml.run_sql_file(con, "05_cortex_ai.sql")
     print("created AI tables and AI.FILING_CHUNKS_SRC (retrieval source)")
@@ -65,7 +75,7 @@ def classify(con, args):
                     (r.chunk_id, cortex.summarize(cur, r.chunk_text)))
     gold_path = ROOT / "eval/classification_labels.csv"
     if gold_path.exists():
-        res = eval_ai.classification_accuracy(pred, pd.read_csv(gold_path))
+        res = eval_ai.classification_accuracy(pred, read_labels(gold_path))
         print(json.dumps(res, indent=2))
         ml.log_metrics(con, str(uuid.uuid4()), {"classification_accuracy": res["accuracy"], "classification_labelled_chunks": res["labelled_chunks"]})
     else:
@@ -74,7 +84,7 @@ def classify(con, args):
 
 def rag_eval(con, args):
     cur = con.cursor()
-    qs = pd.read_csv(ROOT / "eval/rag_questions.csv")
+    qs = read_labels(ROOT / "eval/rag_questions.csv")
     qs = qs[qs["verified"].isin(["auto", "yes"])]
     if args.limit:
         qs = qs.head(args.limit)
