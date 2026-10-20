@@ -185,3 +185,9 @@ def test_digits_inside_names_and_ids_are_not_figures():
              "largest_invoices": [{"invoice_id": "AP-0031894", "vendor": "Synthetic Vendor 0328", "amount": 480000.0}]}
     assert gr.check_numbers("Synthetic Vendor 0328 billed $480,000 on AP-0031894; variance $118,224.", facts)[0]
     assert not gr.check_numbers("Synthetic Vendor 0328 billed $480,000; variance $128,224.", facts)[0]    # a wrong figure still fails
+
+
+def test_router_possessive_for_names_ending_in_s():
+    facts = pd.DataFrame([{"company": "MCD", "fiscal_year": 2024, "metric": "net_income", "tag": "NetIncomeLoss", "value": 8.223e9, "accession": "a"}])
+    ans = router.try_answer(facts, "What was McDonald's net income for fiscal year 2024?")["answer"]
+    assert ans.startswith("McDonald's net income") and "'s's" not in ans

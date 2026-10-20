@@ -42,6 +42,8 @@ def try_answer(facts: pd.DataFrame, question: str):
     fid = f"FACT:{r['company']}-{int(r['fiscal_year'])}-{metric}"
     derived = str(r["tag"]).startswith("derived")
     src = f"derived from SEC XBRL ({r['tag'][8:]})" if derived else f"SEC XBRL {r['tag']}, filing {r['accession']}"
-    ans = (f"{NAMES[r['company']]}'s {wording} for fiscal year {int(r['fiscal_year'])} was ${r['value'] / 1e9:,.2f} billion "
+    name = NAMES[r["company"]]
+    possessive = name if name.endswith("'s") else f"{name}'s"
+    ans = (f"{possessive} {wording} for fiscal year {int(r['fiscal_year'])} was ${r['value'] / 1e9:,.2f} billion "
            f"(${r['value']:,.0f}); source: {src} [{fid}].")
     return {**base, "answer": ans, "declined": False, "cited": [fid], "cited_valid": [fid]}

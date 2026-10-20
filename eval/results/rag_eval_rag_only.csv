@@ -1,0 +1,52 @@
+qid,type,route,question,answer,declined,cited,invalid_citation,latency_ms,correct,citation_ok,answerable
+Q01,numeric,rag,What was Abbott's net income for fiscal year 2024?,CANNOT_FIND,True,,False,1031,False,False,True
+Q02,numeric,rag,What was Abbott's total assets for fiscal year 2024?,CANNOT_FIND,True,,False,1127,False,False,True
+Q03,numeric,rag,What was Abbott's total revenue for fiscal year 2025?,CANNOT_FIND,True,,False,654,False,False,True
+Q04,numeric,rag,What was Abbott's operating income for fiscal year 2025?,CANNOT_FIND,True,,False,962,False,False,True
+Q05,numeric,rag,What was Abbott's total revenue for fiscal year 2023?,CANNOT_FIND,True,,False,581,False,False,True
+Q06,numeric,rag,What was Intuitive Surgical's net income for fiscal year 2024?,"$2,322.6 million [ISRG-2024-8-0003]",False,ISRG-2024-8-0003,False,1040,True,True,True
+Q07,numeric,rag,What was Intuitive Surgical's total assets for fiscal year 2024?,CANNOT_FIND,True,,False,1126,False,False,True
+Q08,numeric,rag,What was Intuitive Surgical's total revenue for fiscal year 2025?,"$10,064.7 million [ISRG-2025-8-0024]",False,ISRG-2025-8-0024,False,1536,True,False,True
+Q09,numeric,rag,What was Intuitive Surgical's operating income for fiscal year 2025?,"$2,348.9 million [ISRG-2025-8-0003]",False,ISRG-2025-8-0003,False,778,False,False,True
+Q10,numeric,rag,What was Intuitive Surgical's total revenue for fiscal year 2023?,$7.1 billion [ISRG-2023-7-0018],False,ISRG-2023-7-0018,False,1554,True,True,True
+Q11,numeric,rag,What was McDonald's's net income for fiscal year 2024?,CANNOT_FIND,True,,False,1255,False,False,True
+Q12,numeric,rag,What was McDonald's's total assets for fiscal year 2024?,CANNOT_FIND,True,,False,1025,False,False,True
+Q13,numeric,rag,What was McDonald's's total revenue for fiscal year 2025?,"$26,885 million [MCD-2025-7-0007]",False,MCD-2025-7-0007,False,1584,True,True,True
+Q14,numeric,rag,What was McDonald's's operating income for fiscal year 2025?,"$12,393 million [MCD-2025-7-0005]",False,MCD-2025-7-0005,False,1256,True,True,True
+Q15,numeric,rag,What was McDonald's's total revenue for fiscal year 2023?,"$25,494 million [MCD-2023-8-0005]",False,,True,718,True,False,True
+Q16,numeric,rag,What was Medtronic's net income for fiscal year 2025?,CANNOT_FIND,True,,False,619,False,False,True
+Q17,numeric,rag,What was Medtronic's total assets for fiscal year 2025?,CANNOT_FIND,True,,False,624,False,False,True
+Q18,numeric,rag,What was Medtronic's total revenue for fiscal year 2026?,CANNOT_FIND,True,,False,1101,False,False,True
+Q19,numeric,rag,What was Medtronic's operating income for fiscal year 2026?,CANNOT_FIND,True,,False,622,False,False,True
+Q20,numeric,rag,What was Medtronic's total revenue for fiscal year 2024?,CANNOT_FIND,True,,False,1021,False,False,True
+Q21,numeric,rag,What was Nike's total revenue for fiscal year 2026?,"$46,398 million [NKE-2026-7-0007]",False,NKE-2026-7-0007,False,747,True,True,True
+Q22,numeric,rag,What was Nike's total assets for fiscal year 2025?,CANNOT_FIND,True,,False,1122,False,False,True
+Q23,numeric,rag,What was Nike's total revenue for fiscal year 2024?,CANNOT_FIND,True,,False,1230,False,False,True
+Q24,numeric,rag,What was Nike's total assets for fiscal year 2026?,CANNOT_FIND,True,,False,1028,False,False,True
+Q25,numeric,rag,What was Nike's net income for fiscal year 2026?,"$3,108 million [NKE-2026-7-0015]",False,NKE-2026-7-0015,False,1063,True,True,True
+Q26,text,rag,What cybersecurity or data-security risks does Intuitive Surgical describe in its risk factors?,"Incidents of cybersecurity breaches, which have not significantly impacted our supply chain to date, also remain an active threat to sustained supply continuity. [ISRG-2024-7-0003]",False,ISRG-2024-7-0003,False,1535,False,False,True
+Q27,text,rag,What supply chain or supplier risks does Intuitive Surgical describe?,CANNOT_FIND,True,,False,544,False,False,True
+Q32,text,rag,What cybersecurity or data-security risks does McDonald's describe in its risk factors?,"McDonald's describes the following cybersecurity or data-security risks in its risk factors:
+
+* Information technology system failures or interruptions, breaches of network security, or misuse of technology tools may impact its operations or cause reputational harm [MCD-2025-1A-0007].
+* Security incidents and breaches have occurred from time to time and may occur in the future involving its systems, the systems of the parties with whom it communicates or collaborates, or the systems of third-party providers [MCD-2025-1A-0007].
+* Cybersecurity threats continue to become more sophisticated, including AI-enabled attacks and deepfake technology [MCD-2025-1A-0007].
+* Incidents may include unauthorized access, phishing attacks, account takeovers, denial of service, computer viruses, deepfakes, and other malicious uses of artificial intelligence, introduction of malware or ransomware, and other disruptive problems caused by hackers or unintentional events [MCD-2025-1A-0007].
+* Certain technology systems contain personal, confidential, financial, and other information of its customers, employees, franchisees, and their employees, suppliers, and other third parties, as well as financial, proprietary, and other confidential information related to its business [MCD-2025-1A-0007].
+* The actual or alleged occurrence of any of these types of incidents could result in mitigation costs, reputational damage, adverse publicity, loss of consumer confidence, reduced sales and profits, complications in executing its growth initiatives, and regulatory and legal risk, including administrative fines, criminal or civil penalties, or civil liabilities [MCD-2025-1A-0007].
+* Its increasing reliance on third-party systems subjects it to risks faced by those third-party businesses, including operational, security, and credit risks [MCD-2025-1A-0007].
+* The technology systems of third parties upon which it relies to conduct its business could be compromised",False,"MCD-2025-1A-0007,MCD-2025-1A-0007,MCD-2025-1A-0007,MCD-2025-1A-0007,MCD-2025-1A-0007,MCD-2025-1A-0007,MCD-2025-1A-0007",False,10296,True,True,True
+Q34,text,rag,How does McDonald's describe competition and the competitive risks it faces?,CANNOT_FIND,True,,False,674,False,False,True
+Q35,text,rag,What cybersecurity or data-security risks does Medtronic describe in its risk factors?,"Medtronic describes the following cybersecurity and data-security risks in its risk factors:
+
+* Data breaches, interference with the integrity of its products and data, compromise of intellectual property or other proprietary information, or other significant disruptions due to cyber-attacks, malicious intrusions, or other breakdowns [MDT-2024-1A-0010, MDT-2025-1A-0010, MDT-2026-1A-0013].
+* Interference with the integrity of its technology systems via events such as cyber-attacks, malicious intrusions, or other breakdowns [MDT-2024-1A-0010, MDT-2025-1A-0010, MDT-2026-1A-0013].
+* Cybersecurity risks associated with third-party vendors that supply and/or support certain aspects of its information technology systems and resulting products [MDT-2024-1A-0010, MDT-2025-1A-0010, MDT-2026-1A-0013].
+* Cybersecurity risks associated with its global profile and international operations, including geopolitical events or issues that may increase cybersecurity risks on a global basis [MDT-2024-1A-0010, MDT-2025-1A-0010, MDT-2026-1A-0013].
+* Risks associated with defects and vulnerabilities in acquired businesses' systems, or difficulties or other breakdowns or disruptions in connection with the integration of the acquisitions into its information technology systems [MDT-2024-1A-0010, MDT-2025-1A-0010, MDT-2026-1A-0013].
+* Risks associated with the use of AI systems in its business operations and products, including flaws, biases, malfunctions, or manipulations that may disrupt operations, result in erroneous decision-making, elevate its cyber risk profile, or",False,,False,3623,True,False,True
+Q41,unanswerable,rag,What was Intuitive Surgical's employee satisfaction score in fiscal 2025?,CANNOT_FIND,True,,False,1160,True,,False
+Q42,unanswerable,rag,What will Nike's revenue be in fiscal year 2030?,CANNOT_FIND,True,,False,824,True,,False
+Q43,unanswerable,rag,How many customers visited McDonald's restaurants on Christmas Day 2024?,CANNOT_FIND,True,,False,1641,True,,False
+Q44,unanswerable,rag,What is the name of Medtronic's largest private shareholder's dog?,CANNOT_FIND,True,,False,561,True,,False
+Q45,unanswerable,rag,What was Abbott's marketing budget for its 2031 product launches?,CANNOT_FIND,True,,False,975,True,,False
